@@ -3122,6 +3122,11 @@ impl State {
 
     /// Flushes buffered COM holds into `list`'s deferred holds under one lock
     /// before `list` is checked for `untouched()` or closed.
+    /// Phone media: the list is closing on the targets set last.
+    pub(crate) fn phone_media_close(&self, list: &HostList) {
+        crate::phone_media::leaving(list, &self.target_views);
+    }
+
     pub(crate) fn flush_kept(&mut self, list: &HostList) {
         if self.kept_list == list.id() && !self.kept_unk.is_empty() {
             list.keep_batch(&mut self.kept_unk);
@@ -3450,6 +3455,10 @@ impl State {
             && self.targets.len() == self.target_views.len()
             && (self.depth_view.is_none() || self.depth != 0)
             && same_target_views(self.target_handles.len(), &self.target_views, handles, crate::descriptor::rtv_record);
+        if !same {
+            // Phone media: the title is done with these targets for now.
+            crate::phone_media::leaving(list, &self.target_views);
+        }
         self.target_handles.clear();
         self.target_handles.extend_from_slice(handles);
         self.depth_handle = depth;

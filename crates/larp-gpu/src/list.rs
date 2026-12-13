@@ -950,7 +950,10 @@ extern "system" fn close(this: This) -> HRESULT {
     if let Some(host) = host_list(this) {
         // SAFETY: the title passes one of our lists.
         let state = unsafe { &(*this.cast::<List>()).state };
-        state.lock().unwrap_or_else(|e| e.into_inner()).flush_kept(host);
+        let mut state = state.lock().unwrap_or_else(|e| e.into_inner());
+        state.phone_media_close(host);
+        state.flush_kept(host);
+        drop(state);
         host.close_title();
     }
     S_OK

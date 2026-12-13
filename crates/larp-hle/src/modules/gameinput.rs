@@ -1681,7 +1681,15 @@ impl State {
             note_input(LastInput::KeyboardMouse);
         }
         let typed = self.taps.poll(typed, retain_taps, now);
-        self.update(devices, PAD, Some(Value::Pad(with_keys(pad, &typed))), now, &mut events);
+        let mut joined = with_keys(pad, &typed);
+        // Phone media: while a mod's app is open on the phone, its buttons go to the app.
+        let (buttons, still) = larp_gpu::phone_media::filter_pad(joined.buttons);
+        joined.buttons = buttons;
+        if still {
+            joined.left_x = 0.0;
+            joined.left_y = 0.0;
+        }
+        self.update(devices, PAD, Some(Value::Pad(joined)), now, &mut events);
         self.update(devices, KEYBOARD, Some(Value::Keys(keys)), now, &mut events);
         events
     }
